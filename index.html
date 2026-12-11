@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dbd2d0">
+<link rel="icon" href="data:,">
+<title>PODM · F · Dressing room</title>
+<style>
+  :root { --gold: #c1973a; --ink: #121212; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #dbd2d0; overflow: hidden; overscroll-behavior: none; color: var(--ink);
+    -webkit-user-select: none; user-select: none; font: 15px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", system-ui, sans-serif; }
+  button, a { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-decoration: none; }
+  #app { position: relative; width: 100%; max-width: 760px; height: 100vh; height: 100dvh; margin: 0 auto; overflow: hidden; }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+  #c:active { cursor: grabbing; }
+  .top { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; display: flex; gap: 8px; }
+  .glass { background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 3px 14px rgba(90, 70, 70, .14); }
+  .pill { border-radius: 999px; padding: 9px 15px; font-weight: 700; font-size: 13px; }
+  .pill.on { background: var(--ink); color: #fff; }
+  #views { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    display: flex; gap: 6px; padding: 6px; border-radius: 999px; white-space: nowrap; }
+  #views button { height: 40px; padding: 0 13px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+  #views button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #loading { position: absolute; inset: 0; display: grid; place-content: center; font-weight: 600; color: #7d6f6c; pointer-events: none; }
+  #loading[hidden] { display: none; }
+  #poses { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    display: flex; gap: 6px; padding: 5px; border-radius: 999px; white-space: nowrap; }
+  #poses[hidden] { display: none; }
+  #poses button { height: 34px; padding: 0 14px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  #poses button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #model { position: absolute; z-index: 2; top: calc(20px + env(safe-area-inset-top, 0px)); right: 14px; font-size: 11px; color: #8a7b78; }
+  #looks { position: absolute; z-index: 2; right: 10px; top: calc(56px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 18px;
+    max-height: calc(100% - 64px); overflow-y: auto; }
+  #looks span { font-size: 11px; color: #8a7b78; text-align: center; }
+  #looks button { height: 34px; padding: 0 12px; border-radius: 999px; font-weight: 700; font-size: 12px; white-space: nowrap; }
+  #looks button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #looks .row { display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 6px; padding: 4px 4px 0; border-top: 1px solid rgba(90, 70, 70, .16); }
+  #looks .row label { font-size: 11px; color: #8a7b78; }
+  #looks .row output { grid-row: 1; grid-column: 2; font-size: 12px; font-weight: 700; text-align: right; }
+  #looks .row input { grid-column: 1 / -1; width: 100%; min-width: 130px; height: 32px; margin: 0; accent-color: var(--ink); touch-action: pan-y; }
+  #looks .row button { grid-column: 1 / -1; background: rgba(90, 70, 70, .1); }
+  #looks .row button:disabled { opacity: .45; cursor: default; }
+  @media (max-width: 600px) {
+    #looks { left: 10px; display: grid; grid-template-columns: 1fr 1fr; }
+    #looks > span { display: none; }
+    #model { display: none; }
+    #looks button { padding: 0 6px; }
+    #looks .row { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) 30px auto; padding-top: 4px; }
+    #looks .row input { grid-column: auto; min-width: 0; }
+    #looks .row output { grid-row: auto; grid-column: auto; }
+    #looks .row button { grid-column: auto; padding: 0 12px; }
+  }
+  body.shot .top, body.shot #views, body.shot #poses, body.shot #looks, body.shot #model, body.shot #loading { display: none !important; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" tabindex="0" aria-label="3D character PODM F. Drag to turn, pinch or scroll to zoom."></canvas>
+  <nav class="top" aria-label="Character">
+    <span class="pill glass on" aria-current="page">PODM F</span>
+  </nav>
+  <div id="model" hidden></div>
+  <div id="looks" class="glass" role="group" aria-label="แบบแสง">
+    <span>แบบแสง</span>
+    <button data-look="like-v1" aria-pressed="false">like-v1 (เดิม)</button>
+    <button data-look="soft-a" aria-pressed="false">A นุ่มสว่าง</button>
+    <button data-look="warm-b" aria-pressed="false">B อบอุ่นมีมิติ</button>
+    <button data-look="user-c-v1" aria-pressed="true">C สตูดิโอ (ที่เลือก)</button>
+    <div class="row">
+      <label for="contrast">Contrast</label>
+      <input type="range" id="contrast" min="-30" max="30" step="1" value="0">
+      <output id="contrastValue" for="contrast">0</output>
+      <button type="button" id="contrastReset" disabled>ค่าเดิม</button>
+    </div>
+  </div>
+  <div id="poses" class="glass" role="group" aria-label="Pose">
+    <button data-pose="idle" aria-pressed="true">Standing</button>
+    <button data-pose="t" aria-pressed="false">T-pose</button>
+  </div>
+  <div id="views" class="glass" role="group" aria-label="View">
+    <button data-az="0" aria-pressed="true">Front</button>
+    <button data-az="35" aria-pressed="false">3/4</button>
+    <button data-az="90" aria-pressed="false">Side</button>
+    <button data-az="180" aria-pressed="false">Back</button>
+    <button data-face="1" aria-pressed="false">Face</button>
+  </div>
+  <div id="loading">Loading…</div>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
